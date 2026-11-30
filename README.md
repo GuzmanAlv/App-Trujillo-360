@@ -1,7 +1,5 @@
 # Trujillo 360
 
-## Continuar el proyecto desde otra laptop
-
 La versión actual es la app integrada de ciudadanos y operadores, conectada al
 backend público https://trujillo-360-api.onrender.com. La app instalada puede
 usarse con internet sin USB ni laptop. El código compartido está en `main`.
@@ -105,14 +103,6 @@ conectadas. El contrato propuesto y los pasos pendientes están en
 - lib/models/ y lib/data/: reportes y almacenamiento local.
 - lib/services/: ubicación, Firebase y adaptador del backend.
 - lib/core/config.dart: configuración mediante dart-define.
-
-## Verificar
-```powershell
-flutter analyze
-flutter test
-flutter build web
-```
-Los archivos locales de configuración quedan excluidos de Git. El identificador interno del paquete se mantiene como alerta_ciudadana por compatibilidad; el nombre visible es Trujillo 360. Antes de publicar Android se necesita una firma de producción. JASKJKASJKSJ
 
 ## Estado de la verificación en este equipo
 Flutter 3.44.4 y Dart 3.12.2 detectados. El análisis estático terminó sin observaciones y pasaron las tres pruebas iniciales. Chrome está disponible. `flutter doctor` no encuentra cmdline-tools en la ruta Android SDK configurada: para ejecutar en celular, abre Android Studio > SDK Manager y confirma la ruta del SDK; instala Android SDK Command-line Tools (latest), Platform-Tools y una plataforma Android compatible. Después configura Flutter con `flutter config --android-sdk RUTA_DEL_SDK` si la ruta es diferente, y ejecuta `flutter doctor --android-licenses`. No se ha verificado una compilación Android. La advertencia de Visual Studio corresponde a escritorio Windows y no impide desarrollar Android o web con Visual Studio Code.
