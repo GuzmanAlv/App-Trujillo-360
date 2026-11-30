@@ -1,13 +1,18 @@
 """Operator-only SOS evaluation. Public readers use a separate field allowlist."""
 from typing import Literal
 from uuid import UUID
-from fastapi import APIRouter, Depends, Response, HTTPException
+from fastapi import APIRouter, Depends, Response, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, AwareDatetime
 from psycopg.types.json import Jsonb
 from app.auth import identity
 from app.workflows import execute
 
 router = APIRouter(prefix='/operator')
+
+@router.get('/sos-metrics')
+def metrics(response: Response, limit: int = Query(default=100, ge=1, le=500), claims=Depends(identity)):
+    response.headers['Cache-Control'] = 'private, no-store'
+    return execute(claims, 'SELECT trujillo.operator_sos_metrics(%s)', (limit,), many=True)
 
 class TakeCall(BaseModel):
     model_config=ConfigDict(extra='forbid')

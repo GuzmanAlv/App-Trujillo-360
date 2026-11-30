@@ -46,3 +46,21 @@ def test_validation_and_private_response():
             assert db.call_args.args[2][3].obj['internal_note']=='Privado'
     finally:
         app.dependency_overrides.clear()
+
+def test_metrics_require_identity_and_limit_and_use_private_database_function():
+    with patch('app.sos_cases.execute') as db:
+        assert client.get('/operator/sos-metrics').status_code==401
+        db.assert_not_called()
+    app.dependency_overrides[identity]=lambda:{'sub':'operator'}
+    try:
+        with patch('app.sos_cases.execute',return_value=[]) as db:
+            assert client.get('/operator/sos-metrics?limit=0').status_code==422
+            assert client.get('/operator/sos-metrics?limit=501').status_code==422
+            db.assert_not_called()
+            response=client.get('/operator/sos-metrics?limit=25')
+            assert response.status_code==200
+            assert response.headers['cache-control']=='private, no-store'
+            assert db.call_args.args[1:] == ('SELECT trujillo.operator_sos_metrics(%s)', (25,))
+            assert db.call_args.kwargs['many'] is True
+    finally:
+        app.dependency_overrides.clear()
