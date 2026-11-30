@@ -1,0 +1,8 @@
+{
+  "notes": "Exploración inicial, no conjunto de validación independiente. Etiquetas globales de los ejemplos; sin anotaciones temporales exhaustivas.",
+  "videos": [
+    {"path": "data/public_examples/fighting.gif", "label": "forcejeo", "source": "https://www.crcv.ucf.edu/projects/real-world/fighting.gif"},
+    {"path": "data/public_examples/normal.gif", "label": "normal", "source": "https://www.crcv.ucf.edu/projects/real-world/normal.gif"},
+    {"path": "data/public_examples/archery.mp4", "label": "normal", "source": "https://pytorch.org/hub/facebookresearch_pytorchvideo_slowfast/"}
+  ]
+}

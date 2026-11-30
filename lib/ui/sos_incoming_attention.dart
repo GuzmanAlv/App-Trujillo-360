@@ -13,11 +13,14 @@ class SosIncomingAttention extends StatefulWidget {
     this.enableGlow = true,
     this.glowExtent = 52,
     this.intensity = 1,
+    this.soundAllowed,
   });
   final bool active, enableSound;
   final Color glowColor;
   final bool enableGlow;
   final double glowExtent, intensity;
+  // Optional immediate audio gate, including while Flutter stops rendering.
+  final ValueListenable<bool>? soundAllowed;
   final Widget Function(bool muted, VoidCallback toggleMute) builder;
   @override
   State<SosIncomingAttention> createState() => _SosIncomingAttentionState();
@@ -33,11 +36,20 @@ class _SosIncomingAttentionState extends State<SosIncomingAttention>
   Timer? lease;
   bool muted = false;
   bool signalOwned = false;
+  bool get soundEnabled =>
+      widget.enableSound && (widget.soundAllowed?.value ?? true);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.soundAllowed?.addListener(update);
+  }
+
   Future<void> signal(bool enabled) async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
       return;
     }
-    final target = enabled && widget.enableSound;
+    final target = enabled && soundEnabled;
     if (!target && !signalOwned) return;
     signalOwned = target;
     await SosAlarm.update(alarmOwner, target);
@@ -46,7 +58,7 @@ class _SosIncomingAttentionState extends State<SosIncomingAttention>
   void update() {
     lease?.cancel();
     lease = null;
-    final active = widget.active && !muted && widget.enableSound;
+    final active = widget.active && !muted && soundEnabled;
     unawaited(signal(active));
     if (active) {
       lease = Timer.periodic(const Duration(seconds: 8), (_) => signal(true));
@@ -70,10 +82,15 @@ class _SosIncomingAttentionState extends State<SosIncomingAttention>
   @override
   void didUpdateWidget(covariant SosIncomingAttention old) {
     super.didUpdateWidget(old);
+    if (old.soundAllowed != widget.soundAllowed) {
+      old.soundAllowed?.removeListener(update);
+      widget.soundAllowed?.addListener(update);
+    }
     if (old.active != widget.active ||
         old.enableSound != widget.enableSound ||
         old.enableGlow != widget.enableGlow ||
-        old.glowColor != widget.glowColor) {
+        old.glowColor != widget.glowColor ||
+        old.soundAllowed != widget.soundAllowed) {
       if (!widget.active) muted = false;
       update();
     }
@@ -81,6 +98,7 @@ class _SosIncomingAttentionState extends State<SosIncomingAttention>
 
   @override
   void dispose() {
+    widget.soundAllowed?.removeListener(update);
     lease?.cancel();
     unawaited(signal(false));
     animation.dispose();

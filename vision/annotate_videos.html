@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marcar peleas · Trujillo 360</title>
+<style>
+body{font:17px system-ui;color:#18343e;background:#f2f7f6;margin:0}main{max-width:1000px;margin:auto;padding:24px}
+h1{margin-top:0}section{background:white;padding:20px;border-radius:14px;margin:18px 0}video{width:100%;max-height:480px;background:#142c31}
+button,select,input{font:inherit;padding:10px;margin:5px 4px 5px 0}button{cursor:pointer;background:#006c65;color:white;border:0;border-radius:7px}button.secondary{background:#405960}label{display:inline-block}input[type=number]{width:100px}li{margin:10px 0}#status{min-height:1.6em;font-weight:600}.note{color:#486168}#pending{font-weight:600}
+</style><main>
+<h1>Marcar peleas en videos</h1>
+<p>Revisa el video completo. Marca cada pelea desde el primer empujón o golpe hasta que termina el contacto agresivo. Caminar, abrazarse o correr por sí solos no cuentan como pelea. Si no puedes decidir, déjalo pendiente.</p>
+<section><h2>1. Elegir videos</h2>
+<input id="files" type="file" accept="video/*,.mp4,.avi,.mov,.mkv,.webm" multiple>
+<p class="note">Los archivos se leen en esta computadora. Esta página no los sube a internet. Puedes seleccionar varios archivos, incluso de distintas carpetas, y cargar marcas guardadas.</p>
+<label>Cargar marcas anteriores <input id="restore" type="file" accept=".json"></label>
+<p><select id="select" aria-label="Video para revisar"><option>Selecciona los videos primero</option></select></p>
+<video id="video" controls preload="metadata"></video>
+<p id="clock">Tiempo: —</p></section>
+<section><h2>2. Marcar los intervalos</h2>
+<button id="start">Marcar inicio aquí</button><button id="end">Marcar fin aquí</button>
+<p><label>Inicio (segundos) <input id="a" type="number" min="0" step="0.01"></label>
+<label>Fin (segundos) <input id="b" type="number" min="0" step="0.01"></label>
+<button id="add">Agregar intervalo</button></p>
+<ul id="events"></ul>
+<label><input id="reviewed" type="checkbox"> Revisé el video completo; todos los forcejeos están marcados. Si no hay intervalos, todo el video es normal.</label>
+<p class="note">La evaluación considera normal el tiempo fuera de las marcas. No confirmes si solo has revisado una parte. Las marcas describen lo que ves, sin mirar las puntuaciones del modelo.</p>
+<p id="pending"></p></section>
+<section><h2>3. Guardar y evaluar</h2>
+<button id="save">Guardar marcas</button>
+<p>Se descargará <strong>anotaciones-ia.json</strong>. Conserva el archivo en Descargas. Después ejecuta <strong>EVALUAR_ANOTACIONES_IA.cmd</strong> en el proyecto de la RTX.</p>
+<p>Si agregaste videos nuevos, ejecuta primero <strong>PROBAR_VIDEOS_IA.cmd</strong>. Para otro modelo se necesitan predicciones nuevas sobre estos mismos archivos; cambiar el umbral no cambia el modelo.</p>
+<p id="status" role="status"></p></section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), entries=new Map();let current=null,blobUrl=null;
+function message(text){$('status').textContent=text;}
+function show(){
+ const item=entries.get($('select').value);if(!item)return;current=item;
+ if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(item.file);$('video').src=blobUrl;
+ $('a').value='';$('b').value='';draw();
+}
+function draw(){
+ $('events').replaceChildren();if(!current)return;
+ current.events.forEach(([a,b],i)=>{const li=document.createElement('li');li.append(document.createTextNode(`${a.toFixed(2)}–${b.toFixed(2)} segundos `));const btn=document.createElement('button');btn.textContent='Eliminar';btn.className='secondary';btn.onclick=()=>{current.events.splice(i,1);current.reviewed=false;draw();};li.append(btn);$('events').append(li);});
+ $('reviewed').checked=current.reviewed;
+ $('pending').textContent=`Revisados: ${[...entries.values()].filter(x=>x.reviewed).length} de ${entries.size}.`;
+}
+$('files').onchange=async()=>{try{
+ for(const file of $('files').files){const data=await file.arrayBuffer();const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');if(!entries.has(hash)){entries.set(hash,{file,name:file.name,sha256:hash,events:[],reviewed:false,duration_seconds:null});const option=document.createElement('option');option.value=hash;option.textContent=file.name;if(entries.size===1)$('select').replaceChildren();$('select').append(option);}}
+ if(!current)show();message('Videos cargados. Marca los intervalos sin consultar las puntuaciones.');
+}catch(e){message('No se pudieron cargar los videos: '+e.message);}};
+$('select').onchange=show;
+$('video').onloadedmetadata=()=>{if(current)current.duration_seconds=$('video').duration;};
+$('video').ontimeupdate=()=>{$('clock').textContent=`Tiempo: ${$('video').currentTime.toFixed(2)} segundos`;};
+$('video').onerror=()=>message('El navegador no puede reproducir este archivo. Usa el MP4 convertido, sin cambiarle solo la extensión.');
+$('start').onclick=()=>{$('a').value=$('video').currentTime.toFixed(2);};
+$('end').onclick=()=>{$('b').value=$('video').currentTime.toFixed(2);};
+$('add').onclick=()=>{const a=Number($('a').value),b=Number($('b').value);if(!current||!$('a').value||!$('b').value||!Number.isFinite(b)||a<0||b<=a||!Number.isFinite(current.duration_seconds)||b>current.duration_seconds+.05){message('Indica un inicio y fin válidos dentro del video.');return;}
+ if(current.events.some(([x,y])=>a<y&&b>x)){message('Este intervalo se cruza con otro; corrige o elimina la marca anterior.');return;}
+ current.events.push([a,b]);current.events.sort((x,y)=>x[0]-y[0]);current.reviewed=false;draw();message('Intervalo agregado.');};
+$('reviewed').onchange=()=>{if(current&&Number.isFinite(current.duration_seconds)){current.reviewed=$('reviewed').checked;draw();}else{$('reviewed').checked=false;message('Espera a que el video termine de cargar.');}};
+$('save').onclick=()=>{if(!entries.size)return message('Selecciona los videos primero.');const data={schema_version:1,videos:[...entries.values()].map(({file,...x})=>x)};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='anotaciones-ia.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Marcas descargadas. Los videos pendientes no se usarán para medir aciertos o errores.');};
+$('restore').onchange=async()=>{try{const data=JSON.parse(await $('restore').files[0].text());if(data.schema_version!==1||!Array.isArray(data.videos))throw Error('Formato no admitido');let n=0;for(const saved of data.videos){const item=entries.get(saved.sha256);if(!item)continue;if(!Array.isArray(saved.events)||saved.events.some(x=>!Array.isArray(x)||x.length!==2||!x.every(Number.isFinite)||x[0]<0||x[1]<=x[0]))throw Error('Intervalos inválidos');item.events=saved.events;item.reviewed=saved.reviewed===true;n++;}draw();message(`Marcas restauradas para ${n} videos seleccionados.`);}catch(e){message('No se pudieron restaurar las marcas: '+e.message);}};
+</script></html>

@@ -91,7 +91,7 @@ async function run(ticket){
     const messages={created:'Caso de simulación registrado; los operadores pueden atenderlo.',warming_up:'Posible forcejeo; esperando otra secuencia para evitar alertas aisladas.',cooldown:'El evento ya fue registrado recientemente. Se evita un reporte duplicado.',below_threshold:'No alcanzó el umbral de la simulación.'};
     const analyzedAt=new Date().toLocaleTimeString();
     lastResult.textContent=`${analyzedAt} · Puntuación del modelo: ${(result.confidence*100).toFixed(1)}%. ${messages[result.result?.status]||'Resultado recibido; revisa la bandeja.'}`;
-    if(result.result?.status==='created')lastCase.textContent=`Último caso de simulación registrado a las ${analyzedAt}. Puedes abrirlo en el mapa de operadores.`;
+    if(result.result?.status==='created')lastCase.textContent=`Último caso registrado a las ${analyzedAt}. Identificador: ${result.result.case?.id||'no disponible'}. En la app del operador, vuelve al mapa principal para ver la alerta de cámara IA y atenderla. También aparece en Simulación IA.`;
     status.textContent='Secuencia analizada. Preparando la siguiente captura…';
     await sleep(1000);
   }

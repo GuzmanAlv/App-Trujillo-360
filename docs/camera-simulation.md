@@ -59,17 +59,24 @@ Para revocar solo la cámara:
    el puente. Pulsar **Iniciar cámara** y aceptar permiso de video.
 5. Mantener el teléfono fijo y la página visible. Probar caminar/abrazos y
    forcejeos simulados. La RTX analiza 32 imágenes por secuencia; el programa
-   no conserva una grabación. Al superar el umbral .85 en dos ventanas seguidas
+   no conserva una grabación. Al alcanzar el umbral configurado en dos ventanas seguidas
    se crea un **Simulación IA · Posible forcejeo** en el mapa de simulación.
 6. En otro teléfono, un operador abre esa misma pantalla para revisar y atender:
    **Recibida → En revisión → Acción registrada → Cerrada**, o descartar con motivo.
    El mapa/bandeja se actualiza cada 10 segundos mientras está visible.
+   La app actualizada también avisa en el mapa principal del operador mediante
+   marcador violeta, sonido y botón «Atender cámara IA». Ese aviso se actualiza
+   cada seis segundos con el mapa abierto; no incluye push con la app cerrada.
 7. Detener la cámara, detener la sesión en la app y cerrar el puente con Ctrl+C.
 
 ## Reglas y alcance
 
 - La ubicación proviene de la sesión; la IA no deduce coordenadas desde las imágenes.
-- La puntuación .85 es un umbral de demostración, pendiente de validación; no es
+- El umbral de demostración elegido es .50 para `phone-sim-1`, después de aplicar
+  [el SQL de configuración](../backend/demo/simulation_threshold_050.sql) en la base
+  que utiliza la app. La migración original conserva su valor por defecto .85 para
+  otros permisos. El benchmark local usa .50; cambiar el benchmark no actualiza la base.
+  Ambos son umbrales exploratorios, pendientes de validación; la puntuación no es
   una probabilidad calibrada de agresión. El modelo puede omitir forcejeos o
   confundir otras actividades. Las dos ventanas deben llegar con menos de 10 s
   de separación; una pausa reinicia la cuenta. Hay 60 s de espera por cámara

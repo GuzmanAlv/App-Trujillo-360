@@ -186,6 +186,26 @@ try {
   await asActor(uid.owner);
   await rejectsSql(eventQuery, [replacement.id, tokenHash, randomUUID(), .99, 'test'], 'P0001');
 
+  // Apply the exact university-demo setting and prove the backend still requires
+  // two consecutive windows; unrelated camera permissions stay unchanged.
+  await admin("INSERT INTO trujillo.ai_cameras(id) VALUES('phone-sim-1'),('unrelated-camera')");
+  await admin("UPDATE trujillo.sim_camera_permissions SET camera_id='phone-sim-1' WHERE email='owner@example.test'");
+  await admin("INSERT INTO trujillo.sim_camera_permissions(email,camera_id) VALUES('other@example.test','unrelated-camera')");
+  const demoSql = await readFile(resolve(backend, 'demo/simulation_threshold_050.sql'), 'utf8');
+  await db.exec(demoSql);
+  await db.exec(demoSql); // safe to repeat
+  await asActor(uid.owner);
+  assert.equal((await scalar('SELECT trujillo.simulation_config()')).threshold, .5); assertions++;
+  const demoSession = await scalar("SELECT trujillo.create_sim_session('phone-sim-1',-8.11,-79.02,$1)", [tokenHash]);
+  assert.equal((await event(demoSession.id, .49)).status, 'below_threshold'); assertions++;
+  assert.equal((await event(demoSession.id, .5)).status, 'warming_up'); assertions++;
+  const demoCase = await event(demoSession.id, .51);
+  assert.equal(demoCase.status, 'created');
+  assert.equal(demoCase.case.simulation, true); assertions++;
+  assert.equal((await event(demoSession.id, .6)).status, 'cooldown'); assertions++;
+  await asActor(uid.other);
+  assert.equal((await scalar('SELECT trujillo.simulation_config()')).threshold, .85); assertions++;
+
   const tableSecurity = await admin(`SELECT count(*)::int AS count,
       bool_and(c.relrowsecurity) AS all_rls
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace

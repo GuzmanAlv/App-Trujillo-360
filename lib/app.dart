@@ -16,6 +16,7 @@ import 'services/sos_arrival_tracker.dart';
 import 'services/sos_route_controller.dart';
 import 'ui/citizen_sos_map_layer.dart';
 import 'ui/operator_sos_map_layer.dart';
+import 'ui/operator_ai_simulation_layer.dart';
 import 'ui/incoming_call_overlay.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
@@ -833,153 +834,164 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                                                 sosMarkers,
                                                 sosIncidentIds,
                                                 sosFocus,
-                                              ) => MapPanel(
-                                                bottomInset:
-                                                    (operatorAllowed
-                                                        ? (sosRoute.caseId !=
-                                                                  null
-                                                              ? 68.0
-                                                              : 8.0)
-                                                        : 90.0) +
-                                                    (ActiveCall
-                                                                .session
-                                                                .value
-                                                                ?.minimized ==
-                                                            true
-                                                        ? 58.0
-                                                        : 0.0),
-                                                extraMarkers: {
-                                                  ...sosMarkers,
-                                                  ...myMarkers,
-                                                  if (operatorAllowed &&
-                                                      sosRoute.origin != null)
-                                                    Marker(
-                                                      markerId: const MarkerId(
-                                                        'route_origin',
-                                                      ),
-                                                      position:
-                                                          sosRoute.origin!,
-                                                      icon:
-                                                          BitmapDescriptor.defaultMarkerWithHue(
-                                                            BitmapDescriptor
-                                                                .hueAzure,
-                                                          ),
-                                                      infoWindow: const InfoWindow(
-                                                        title:
-                                                            'Mi ubicación · inicio de ruta',
-                                                      ),
-                                                    ),
-                                                  if (operatorAllowed &&
-                                                      sosRoute.destination !=
-                                                          null)
-                                                    Marker(
-                                                      markerId: const MarkerId(
-                                                        'route_destination',
-                                                      ),
-                                                      position:
-                                                          sosRoute.destination!,
-                                                      infoWindow: const InfoWindow(
-                                                        title:
-                                                            'Destino · caso SOS',
-                                                      ),
-                                                    ),
-                                                },
-                                                polylines: {
-                                                  if (operatorAllowed &&
-                                                      sosRoute
-                                                          .points
-                                                          .isNotEmpty)
-                                                    Polyline(
-                                                      polylineId:
-                                                          const PolylineId(
-                                                            'sos_route',
-                                                          ),
-                                                      points: sosRoute.points,
-                                                      color:
-                                                          sosRoute
-                                                              .isReinforcement
-                                                          ? ReinforcementControls
-                                                                .orange
-                                                          : const Color(
-                                                              0xff1769ce,
+                                              ) => OperatorAiSimulationLayer(
+                                                enabled:
+                                                    operatorAllowed &&
+                                                    !historical,
+                                                active: foreground && tab == 0,
+                                                builder: (aiMarkers) => MapPanel(
+                                                  bottomInset:
+                                                      (operatorAllowed
+                                                          ? (sosRoute.caseId !=
+                                                                    null
+                                                                ? 68.0
+                                                                : 8.0)
+                                                          : 90.0) +
+                                                      (ActiveCall
+                                                                  .session
+                                                                  .value
+                                                                  ?.minimized ==
+                                                              true
+                                                          ? 58.0
+                                                          : 0.0),
+                                                  extraMarkers: {
+                                                    ...aiMarkers,
+                                                    ...sosMarkers,
+                                                    ...myMarkers,
+                                                    if (operatorAllowed &&
+                                                        sosRoute.origin != null)
+                                                      Marker(
+                                                        markerId:
+                                                            const MarkerId(
+                                                              'route_origin',
                                                             ),
-                                                      width: 6,
-                                                    ),
-                                                  if (operatorAllowed &&
-                                                      !historical &&
-                                                      sosPreview
-                                                          .points
-                                                          .isNotEmpty)
-                                                    Polyline(
-                                                      polylineId:
-                                                          const PolylineId(
-                                                            'sos_preview',
-                                                          ),
-                                                      points: sosPreview.points,
-                                                      color: const Color(
-                                                        0xffc41728,
+                                                        position:
+                                                            sosRoute.origin!,
+                                                        icon:
+                                                            BitmapDescriptor.defaultMarkerWithHue(
+                                                              BitmapDescriptor
+                                                                  .hueAzure,
+                                                            ),
+                                                        infoWindow:
+                                                            const InfoWindow(
+                                                              title:
+                                                                  'Mi ubicación · inicio de ruta',
+                                                            ),
                                                       ),
-                                                      zIndex: 1,
-                                                      width: 6,
-                                                    ),
-                                                },
-                                                routeBounds:
-                                                    sosOverview ??
-                                                    (!operatorAllowed
-                                                        ? null
-                                                        : !historical &&
-                                                              sosPreview
-                                                                      .caseId !=
-                                                                  null
-                                                        ? sosPreview.bounds
-                                                        : sosRoute.bounds),
-                                                routeRevision:
-                                                    sosRoute.revision +
-                                                    sosPreview.revision +
-                                                    sosOverviewRevision,
-                                                focusTarget: sosFocus?.target,
-                                                focusRevision:
-                                                    sosFocus?.revision ?? 0,
-                                                incidents: historical
-                                                    ? const []
-                                                    : visible
-                                                          .where(
-                                                            (i) =>
-                                                                !sosIncidentIds
-                                                                    .contains(
-                                                                      i.id,
-                                                                    ) &&
-                                                                !myIncidentIds
-                                                                    .contains(
-                                                                      i.id,
-                                                                    ),
-                                                          )
-                                                          .toList(),
-                                                overlays: historical
-                                                    ? density.overlays
-                                                    : const {},
-                                                onIncident: communityDetails,
-                                                currentLocation:
-                                                    nearby.position == null
-                                                    ? null
-                                                    : LatLng(
-                                                        nearby
-                                                            .position!
-                                                            .latitude,
-                                                        nearby
-                                                            .position!
-                                                            .longitude,
+                                                    if (operatorAllowed &&
+                                                        sosRoute.destination !=
+                                                            null)
+                                                      Marker(
+                                                        markerId: const MarkerId(
+                                                          'route_destination',
+                                                        ),
+                                                        position: sosRoute
+                                                            .destination!,
+                                                        infoWindow:
+                                                            const InfoWindow(
+                                                              title:
+                                                                  'Destino · caso SOS',
+                                                            ),
                                                       ),
-                                                onLocate: nearby.start,
-                                                locating: nearby.locating,
-                                                locationRadius: 500,
-                                                onViewportChanged: (bounds) {
-                                                  mapIncidents.setBounds(
-                                                    bounds,
-                                                  );
-                                                  density.setBounds(bounds);
-                                                },
-                                                active: tab == 0,
+                                                  },
+                                                  polylines: {
+                                                    if (operatorAllowed &&
+                                                        sosRoute
+                                                            .points
+                                                            .isNotEmpty)
+                                                      Polyline(
+                                                        polylineId:
+                                                            const PolylineId(
+                                                              'sos_route',
+                                                            ),
+                                                        points: sosRoute.points,
+                                                        color:
+                                                            sosRoute
+                                                                .isReinforcement
+                                                            ? ReinforcementControls
+                                                                  .orange
+                                                            : const Color(
+                                                                0xff1769ce,
+                                                              ),
+                                                        width: 6,
+                                                      ),
+                                                    if (operatorAllowed &&
+                                                        !historical &&
+                                                        sosPreview
+                                                            .points
+                                                            .isNotEmpty)
+                                                      Polyline(
+                                                        polylineId:
+                                                            const PolylineId(
+                                                              'sos_preview',
+                                                            ),
+                                                        points:
+                                                            sosPreview.points,
+                                                        color: const Color(
+                                                          0xffc41728,
+                                                        ),
+                                                        zIndex: 1,
+                                                        width: 6,
+                                                      ),
+                                                  },
+                                                  routeBounds:
+                                                      sosOverview ??
+                                                      (!operatorAllowed
+                                                          ? null
+                                                          : !historical &&
+                                                                sosPreview
+                                                                        .caseId !=
+                                                                    null
+                                                          ? sosPreview.bounds
+                                                          : sosRoute.bounds),
+                                                  routeRevision:
+                                                      sosRoute.revision +
+                                                      sosPreview.revision +
+                                                      sosOverviewRevision,
+                                                  focusTarget: sosFocus?.target,
+                                                  focusRevision:
+                                                      sosFocus?.revision ?? 0,
+                                                  incidents: historical
+                                                      ? const []
+                                                      : visible
+                                                            .where(
+                                                              (i) =>
+                                                                  !sosIncidentIds
+                                                                      .contains(
+                                                                        i.id,
+                                                                      ) &&
+                                                                  !myIncidentIds
+                                                                      .contains(
+                                                                        i.id,
+                                                                      ),
+                                                            )
+                                                            .toList(),
+                                                  overlays: historical
+                                                      ? density.overlays
+                                                      : const {},
+                                                  onIncident: communityDetails,
+                                                  currentLocation:
+                                                      nearby.position == null
+                                                      ? null
+                                                      : LatLng(
+                                                          nearby
+                                                              .position!
+                                                              .latitude,
+                                                          nearby
+                                                              .position!
+                                                              .longitude,
+                                                        ),
+                                                  onLocate: nearby.start,
+                                                  locating: nearby.locating,
+                                                  locationRadius: 500,
+                                                  onViewportChanged: (bounds) {
+                                                    mapIncidents.setBounds(
+                                                      bounds,
+                                                    );
+                                                    density.setBounds(bounds);
+                                                  },
+                                                  active: tab == 0,
+                                                ),
                                               ),
                                         ),
                                       ),

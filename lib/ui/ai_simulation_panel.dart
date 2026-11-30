@@ -115,7 +115,7 @@ class _AiSimulationPanelState extends State<AiSimulationPanel>
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
-        builder: (_) => _SimulationCasePage(item: item, request: request),
+        builder: (_) => SimulationCasePage(item: item, request: request),
       ),
     );
     if (mounted) await refresh();
@@ -467,15 +467,19 @@ class _CreateSessionPageState extends State<_CreateSessionPage> {
   );
 }
 
-class _SimulationCasePage extends StatefulWidget {
-  const _SimulationCasePage({required this.item, required this.request});
+class SimulationCasePage extends StatefulWidget {
+  const SimulationCasePage({
+    super.key,
+    required this.item,
+    required this.request,
+  });
   final Map<String, dynamic> item;
   final AiSimulationRequest request;
   @override
-  State<_SimulationCasePage> createState() => _SimulationCasePageState();
+  State<SimulationCasePage> createState() => _SimulationCasePageState();
 }
 
-class _SimulationCasePageState extends State<_SimulationCasePage> {
+class _SimulationCasePageState extends State<SimulationCasePage> {
   late Map<String, dynamic> item = widget.item;
   bool busy = false;
   String? error;

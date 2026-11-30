@@ -26,6 +26,28 @@ lo envía por HTTPS a la RTX y vacía el campo; la RTX lo conserva solo en memor
 La vinculación local del navegador se conserva en esa pestaña para poder recargar.
 Al conectar otra sesión, la pestaña anterior deja de poder enviar análisis.
 
+## Aviso al operador en el mapa principal
+
+La app actualizada consulta también los casos de cámara cada seis segundos en
+el mapa principal del operador. Un caso en estado «Recibida» muestra un marcador
+violeta, borde rojo y el aviso «Alerta de cámara IA · Simulación», con sonido,
+control para silenciar y botón «Atender cámara IA». Abre el mismo historial y
+decisiones que el mapa de simulación. Al pasar a revisión deja de sonar; los casos
+en atención conservan su marcador. Una nueva detección vuelve a avisar aunque se
+haya silenciado el caso anterior. El audio se suprime durante una llamada o SOS
+que el operador ya esté atendiendo.
+
+Este aviso requiere la app en primer plano con el mapa abierto. No envía FCM
+de simulación con la app cerrada. La consulta se detiene en segundo plano y al
+volver se actualiza. No se crea un SOS ciudadano ni un incidente público.
+No requiere nuevas migraciones ni cambios en Render, pero sí instalar la nueva
+compilación Flutter desde la laptop con la configuración existente de Firebase/Maps.
+
+Si la página de cámara dice «Caso de simulación registrado», el servidor confirmó
+la creación, aunque una app anterior no lo anuncie en el mapa principal. El caso
+también se consulta en «Cámara y mapa de simulación». Si dice «Esperando otra
+secuencia», todavía no hay caso: se requieren dos ventanas altas consecutivas.
+
 Si ya existe un servicio anterior en el puerto 8765, cerrarlo con Ctrl+C una sola
 vez antes de usar el nuevo iniciador. El teléfono sigue deteniendo la cámara al
 ocultar la página. Usar otro teléfono para consultar el mapa de operadores.

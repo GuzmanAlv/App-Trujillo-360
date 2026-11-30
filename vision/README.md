@@ -1,5 +1,11 @@
 # Prototipo de visión — preparación del entorno
 
+Pruebas offline con videos y reporte de velocidad: [evaluación de videos](../docs/video-evaluation.md).
+En la RTX, ejecutar `PROBAR_VIDEOS_IA.cmd` desde la raíz del proyecto.
+Para marcar inicio y fin de las peleas, abrir `ANOTAR_VIDEOS_IA.cmd`.
+Después de guardar las marcas, `EVALUAR_ANOTACIONES_IA.cmd` compara umbrales
+y cuenta errores usando únicamente los videos revisados.
+
 Nuevo inicio simplificado: [prueba corta de cámara](../docs/quick-camera-test.md).
 La RTX abre `INICIAR_CAMARA_IA.cmd`; la app copia un solo acceso de sesión para
 pegar en la página del teléfono. No requiere IDs o claves en PowerShell.
