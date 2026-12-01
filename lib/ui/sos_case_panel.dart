@@ -720,7 +720,8 @@ class SosCasePanelState extends State<SosCasePanel>
                 ),
                 const SizedBox(height: 12),
                 if (confirmed) ...[
-                  field(place, 'Dirección o referencia del incidente', 100),
+                  if (d['attention'] != 'resolved')
+                    field(place, 'Dirección o referencia del incidente', 100),
                   DropdownButtonFormField<String>(
                     initialValue: category,
                     key: ValueKey(category),
