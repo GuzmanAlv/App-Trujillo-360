@@ -313,12 +313,17 @@ class _CitizenSosMapLayerState extends State<CitizenSosMapLayer> {
                                 Expanded(
                                   child: Text(
                                     citizenSosMessage(
-                                      '${current['attention']}',
-                                      decision: current['decision'] as String?,
-                                      assignmentState:
-                                          current['assignment_state']
-                                              as String?,
-                                    ),
+                                          '${current['attention']}',
+                                          decision:
+                                              current['decision'] as String?,
+                                          assignmentState:
+                                              current['assignment_state']
+                                                  as String?,
+                                        ) +
+                                        (current['attention'] == 'en_route' &&
+                                                current['eta_minutes'] is int
+                                            ? '\nLlegada aproximada: ${current['eta_minutes']} min.'
+                                            : ''),
                                     style: const TextStyle(
                                       color: Color(0xff592800),
                                       fontWeight: FontWeight.w700,

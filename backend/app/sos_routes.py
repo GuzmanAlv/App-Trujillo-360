@@ -31,7 +31,10 @@ def route(case_id:UUID,origin:RouteOrigin,response:Response,claims=Depends(ident
     if case['decision']!='confirmed' or case['attention']=='resolved':failure(409,'ROUTE_CLOSED')
     target=execute(claims,'SELECT trujillo.sos_navigation_target(%s)',(case_id,))
     destination={k:target[k] for k in ('latitude','longitude')}
-    return compute_route(case_id, origin, destination, claims, case['category'])
+    result=compute_route(case_id, origin, destination, claims, case['category'])
+    if case['attention']=='en_route':
+        execute(claims,'SELECT trujillo.sos_route_eta_save(%s,%s)',(case_id,result['duration_seconds']))
+    return result
 
 @router.get('/{case_id}/navigation-target')
 def navigation_target(case_id:UUID,response:Response,claims=Depends(identity)):

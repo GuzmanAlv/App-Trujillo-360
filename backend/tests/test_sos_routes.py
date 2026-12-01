@@ -124,6 +124,18 @@ def test_fastest_alternative_uses_canonical_destination_and_redacts_secret():
         assert google.call_count == 1
 
 
+def test_active_route_shares_only_duration_with_citizen():
+    login()
+    active = {**CONFIRMED, 'attention': 'en_route'}
+    route = {'duration_seconds': 185.0, 'encoded_polyline': 'line'}
+    with patch('app.sos_routes.execute', side_effect=[active, {'latitude': -8.11, 'longitude': -79.03}, {'saved': True}]) as db, \
+         patch('app.sos_routes.compute_route', return_value=route):
+        assert client.post(PATH, json=ORIGIN).status_code == 200
+        assert 'sos_route_eta_save' in db.call_args_list[-1].args[1]
+        assert str(db.call_args_list[-1].args[2][0]) == CASE
+        assert db.call_args_list[-1].args[2][1] == 185.0
+
+
 @pytest.mark.parametrize('result,code', [
     (Mock(status_code=403), 'ROUTES_REJECTED'),
     (Mock(status_code=200, json=lambda: {'routes': []}), 'ROUTE_NOT_FOUND'),

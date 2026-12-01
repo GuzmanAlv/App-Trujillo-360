@@ -39,6 +39,7 @@ class _CitizenSosPageState extends State<CitizenSosPage> {
   bool busy = false, stale = false;
   String? error, notice;
   StreamSubscription<User?>? auth;
+  Timer? refresh;
   String get path => '/my-sos/${widget.caseId}';
   int get uploaded =>
       updates.fold(0, (count, row) => count + (row['photos'] as List).length);
@@ -60,6 +61,9 @@ class _CitizenSosPageState extends State<CitizenSosPage> {
       });
     }
     unawaited(load());
+    refresh = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!busy && !stale) unawaited(load());
+    });
   }
 
   Future<void> load() async {
@@ -159,6 +163,7 @@ class _CitizenSosPageState extends State<CitizenSosPage> {
 
   @override
   void dispose() {
+    refresh?.cancel();
     auth?.cancel();
     description.dispose();
     super.dispose();
@@ -195,6 +200,15 @@ class _CitizenSosPageState extends State<CitizenSosPage> {
                     assignmentState: data!['assignment_state'] as String?,
                   ),
                 ),
+                if (data!['attention'] == 'en_route' &&
+                    data!['eta_minutes'] is int)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'La ayuda llegará en aproximadamente ${data!['eta_minutes']} min.',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 if (data!['decision'] == 'pending')
                   const Padding(
                     padding: EdgeInsets.only(top: 8),

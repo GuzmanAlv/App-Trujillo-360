@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter/services.dart';
 import '../services/workflow_client.dart';
 import '../services/report_sender.dart';
 import '../services/location_service.dart';
@@ -402,6 +403,33 @@ class SosCasePanelState extends State<SosCasePanel>
     };
     if (question != null && !await confirm(question)) return;
     if (!mounted || !editable) return;
+    if (place.text.trim().isEmpty) {
+      try {
+        final address = await const MethodChannel('trujillo360/proximity')
+            .invokeMethod<String>('sosAddress', {
+              'latitude': selected.latitude,
+              'longitude': selected.longitude,
+            })
+            .timeout(const Duration(seconds: 5));
+        if (!mounted || !editable) return;
+        if (place.text.trim().isEmpty &&
+            address != null &&
+            address.trim().isNotEmpty) {
+          place.text = address.trim().length > 100
+              ? address.trim().substring(0, 100)
+              : address.trim();
+        }
+      } catch (_) {
+        // The operator can enter a reference when geocoding is unavailable.
+      }
+    }
+    if (action == 'resolve' && place.text.trim().length < 3) {
+      setState(
+        () => error =
+            'Escribe la dirección o una referencia del incidente antes de resolver el caso.',
+      );
+      return;
+    }
     final body = <String, dynamic>{
       'request_id': ReportSender.requestId(),
       'version': data!['version'],
@@ -664,17 +692,16 @@ class SosCasePanelState extends State<SosCasePanel>
                   ],
                 ),
                 const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    place.text.trim().isEmpty
-                        ? 'Dirección del incidente no registrada'
-                        : 'Dirección del incidente: ${place.text.trim()}',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                if (place.text.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      'Dirección del incidente: ${place.text.trim()}',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
                 SizedBox(
                   height: 300,
                   child: MapPanel(
@@ -692,36 +719,39 @@ class SosCasePanelState extends State<SosCasePanel>
                   ),
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: category,
-                  key: ValueKey(category),
-                  decoration: InputDecoration(
-                    labelText: 'Tipo de incidente',
-                    prefixIcon: const Icon(Icons.category_outlined),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 18,
+                if (confirmed) ...[
+                  field(place, 'Dirección o referencia del incidente', 100),
+                  DropdownButtonFormField<String>(
+                    initialValue: category,
+                    key: ValueKey(category),
+                    decoration: InputDecoration(
+                      labelText: 'Tipo de incidente',
+                      prefixIcon: const Icon(Icons.category_outlined),
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 18,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: const BorderSide(color: Color(0xffdce3df)),
+                      ),
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xffdce3df)),
-                    ),
+                    items: [
+                      for (final v in ['Robo', 'Auxilio', 'Agresión', 'Riesgo'])
+                        DropdownMenuItem(value: v, child: Text(v)),
+                    ],
+                    onChanged: editable
+                        ? (v) {
+                            setState(() {
+                              category = v!;
+                              dirty = true;
+                            });
+                          }
+                        : null,
                   ),
-                  items: [
-                    for (final v in ['Robo', 'Auxilio', 'Agresión', 'Riesgo'])
-                      DropdownMenuItem(value: v, child: Text(v)),
-                  ],
-                  onChanged: editable
-                      ? (v) {
-                          setState(() {
-                            category = v!;
-                            dirty = true;
-                          });
-                        }
-                      : null,
-                ),
+                ],
 
                 if (confirmed)
                   field(outcome, 'Resultado de la atención', 1000, lines: 2),
@@ -796,6 +826,11 @@ class SosCasePanelState extends State<SosCasePanel>
                       ),
                     ],
                     if (confirmed && d['attention'] != 'resolved') ...[
+                      if (dirty)
+                        FilledButton(
+                          onPressed: editable ? () => save('save') : null,
+                          child: const Text('Guardar cambios'),
+                        ),
                       FilledButton.tonal(
                         onPressed: editable ? () => save('discard') : null,
                         child: const Text('Descartar SOS'),

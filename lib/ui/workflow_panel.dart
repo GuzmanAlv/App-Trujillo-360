@@ -432,7 +432,7 @@ class _WorkflowPanelState extends State<WorkflowPanel>
                             widget.incidents
                                 ? '${r['status']} · ${r['corroboration_count']} aportes · ${workflowTime(r['occurred_at'])}'
                                 : r['source'] == 'sos'
-                                ? '${('${sos['place'] ?? ''}').trim().isNotEmpty ? sos['place'] : 'Dirección no registrada'}\n${workflowTime(r['received_at'])}'
+                                ? '${('${sos['place'] ?? ''}').trim().isNotEmpty ? '${sos['place']}\n' : ''}${workflowTime(r['received_at'])}'
                                 : 'Urgencia ${r['priority']} · ${r['stage']}\n${workflowTime(r['received_at'])}',
                           ),
                           trailing: widget.operator && r['source'] == 'sos'
